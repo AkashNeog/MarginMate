@@ -35,21 +35,34 @@ const calc = f => {
 const profitStatus = value => { const p=roundMoney(value); return p>0?'Profit':p<0?'Loss':'Break-even' }
 const dateLabel = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '—'
 
+function FieldInfo({ label, onClick, open }) {
+  return (
+    <button
+      className="field-info"
+      type="button"
+      title={`More information about ${label}`}
+      aria-label={`More information about ${label}`}
+      aria-expanded={open}
+      onClick={onClick}
+    >
+      <Info size={13} />
+    </button>
+  )
+}
 
-function Field({label,value,onChange,suffix='₹',hint,type='number'}) {
+function Field({ label, value, onChange, suffix = '₹', hint, type = 'number' }) {
+  const [showHint, setShowHint] = useState(false)
+
   return (
     <label className="field">
       <span className="field-label-row">
         <span>{label}</span>
         {hint && (
-          <button
-            className="field-info"
-            type="button"
-            title={hint}
-            aria-label={`More information about ${label}`}
-          >
-            <Info size={13}/>
-          </button>
+          <FieldInfo
+            label={label}
+            open={showHint}
+            onClick={() => setShowHint(previous => !previous)}
+          />
         )}
       </span>
 
@@ -59,20 +72,55 @@ function Field({label,value,onChange,suffix='₹',hint,type='number'}) {
           type={type === 'number' ? 'text' : type}
           inputMode={type === 'number' ? 'decimal' : undefined}
           value={value ?? ''}
-          onChange={e => onChange(
-            type === 'number'
-              ? e.target.value.replace(/[^0-9.]/g, '')
-              : e.target.value
-          )}
+          onChange={e => onChange(e.target.value)}
         />
         {suffix !== '₹' && <b className="suffix">{suffix}</b>}
       </div>
 
-      {hint && <small>{hint}</small>}
+      {showHint && hint && (
+        <small
+          className="field-hint"
+          style={{display:'block',marginTop:8,padding:'9px 11px',borderRadius:8,background:'rgba(255,255,255,0.06)',color:'#aeb8c8',fontSize:12,lineHeight:1.5}}
+        >
+          {hint}
+        </small>
+      )}
     </label>
   )
 }
 
+function PlatformField({ value, onChange }) {
+  const [showHint, setShowHint] = useState(false)
+  const hint = 'Choose the platform where this order was received.'
+
+  return (
+    <label className="field">
+      <span className="field-label-row">
+        <span>Delivery platform</span>
+        <FieldInfo
+          label="Delivery platform"
+          open={showHint}
+          onClick={() => setShowHint(previous => !previous)}
+        />
+      </span>
+      <div className="select-wrap">
+        <select value={value} onChange={e => onChange(e.target.value)}>
+          <option>Swiggy</option>
+          <option>Zomato</option>
+        </select>
+        <ChevronDown size={16} />
+      </div>
+      {showHint && (
+        <small
+          className="field-hint"
+          style={{display:'block',marginTop:8,padding:'9px 11px',borderRadius:8,background:'rgba(255,255,255,0.06)',color:'#aeb8c8',fontSize:12,lineHeight:1.5}}
+        >
+          {hint}
+        </small>
+      )}
+    </label>
+  )
+}
 function Stat({title,value,icon:Icon,note}) { return <div className="stat-card"><div className="stat-top"><span>{title}</span><div className="stat-icon"><Icon size={18}/></div></div><strong className="stat-value">{value}</strong><div className="stat-change"><span>{note}</span></div></div> }
 function Platform({name}) { return <span className="platform-name"><i className={name==='Swiggy'?'swiggy-dot':'zomato-dot'}/>{name}</span> }
 
@@ -163,7 +211,7 @@ function App() {
         <div className="panel platform-panel"><div className="panel-heading"><div><h3>Platform split</h3><p>Saved orders by platform</p></div></div><div className="platform-total"><strong>{stats.count}</strong><span>Total orders</span></div><div className="donut-wrap"><div className="donut" style={{background:`conic-gradient(#f28b36 0 ${swiggyPct}%,#e84a5c ${swiggyPct}% 100%)`}}><div><strong>{stats.count?`${Math.round(swiggyPct)}%`:'—'}</strong><span>Swiggy</span></div></div></div><div className="platform-legend"><div><span><i className="swiggy-dot"/> Swiggy</span><strong>{platformCounts.Swiggy}</strong></div><div><span><i className="zomato-dot"/> Zomato</span><strong>{platformCounts.Zomato}</strong></div></div></div></div>
       <div className="panel orders-panel"><div className="panel-heading"><div><h3>Recent orders</h3><p>Your latest saved delivery orders</p></div><button className="text-button" onClick={()=>setPage('Order history')}>All orders →</button></div><OrdersTable orders={orders.slice(0,5)} onEdit={editOrder} onDelete={removeOrder}/></div><footer>MarginMate · Your private restaurant workspace <span>Estimates depend on the accuracy of your entered costs.</span></footer></section>}
     {page==='Profit calculator'&&<section className="content calculator-content"><div className="welcome-row"><div><p className="eyebrow">ORDER ANALYSIS</p><h1>{editingId?'Edit order':'Profit calculator'}</h1><p className="subheading">Calculate and save the estimated profit from a delivery order.</p></div><button className="secondary-button" onClick={()=>{setForm(emptyForm);setEditingId(null)}}>Reset fields</button></div><div className="notice"><Sparkles size={17}/><span><strong>Start with one order.</strong> Enter amounts from the order details or payout statement.</span></div>
-      <div className="calculator-layout"><div className="form-column"><div className="panel form-panel"><div className="form-title"><div className="step-number">01</div><div><h3>Order details</h3><p>Basic information about this order</p></div></div><div className="form-grid"><Field label="Order ID (optional)" type="text" suffix="" hint="Optional reference number from your Swiggy or Zomato order details." value={form.orderId} onChange={v=>update('orderId',v)}/><Field label="Order date" type="date" suffix="" hint="Select the date this customer order was placed." value={form.orderDate} onChange={v=>update('orderDate',v)}/></div><label className="field"><span className="field-label-row"><span>Delivery platform</span><button className="field-info" type="button" title="Choose the platform where this order was received." aria-label="More information about delivery platform"><Info size={13}/></button></span><div className="select-wrap"><select value={form.platform} onChange={e=>update('platform',e.target.value)}><option>Swiggy</option><option>Zomato</option></select><ChevronDown size={16}/></div></label><Field label="Order value" value={form.orderValue} onChange={v=>update('orderValue',v)} hint="Enter the total order amount before subtracting commissions, taxes, discounts and restaurant costs."/></div>
+      <div className="calculator-layout"><div className="form-column"><div className="panel form-panel"><div className="form-title"><div className="step-number">01</div><div><h3>Order details</h3><p>Basic information about this order</p></div></div><div className="form-grid"><Field label="Order ID (optional)" type="text" suffix="" hint="Optional reference number from your Swiggy or Zomato order details." value={form.orderId} onChange={v=>update('orderId',v)}/><Field label="Order date" type="date" suffix="" hint="Select the date this customer order was placed." value={form.orderDate} onChange={v=>update('orderDate',v)}/></div><PlatformField value={form.platform} onChange={v=>update('platform',v)}/><Field label="Order value" value={form.orderValue} onChange={v=>update('orderValue',v)} hint="Enter the total order amount before subtracting commissions, taxes, discounts and restaurant costs."/></div>
         <div className="panel form-panel"><div className="form-title"><div className="step-number">02</div><div><h3>Platform deductions</h3><p>Charges deducted by the delivery platform</p></div></div><div className="form-grid"><Field label="Platform commission" value={form.commissionRate} suffix="%" onChange={v=>update('commissionRate',v)} hint={`Enter the platform commission percentage before GST, not a rupee amount. GST is entered separately below. ${money(result.commission)} commission calculated.`}/><Field label="GST on commission" value={form.gstRate} suffix="%" onChange={v=>update('gstRate',v)} hint={`Enter the GST percentage charged on the platform commission. This is calculated separately and is not included in the commission rate. ${money(result.gst)} GST calculated.`}/><Field label="Payment gateway fee" value={form.paymentFee} onChange={v=>update('paymentFee',v)} hint="Enter the payment processing or gateway fee attributable to this order."/><Field label="Advertising cost" value={form.adCost} onChange={v=>update('adCost',v)} hint="Optional. Enter the advertising cost allocated to this order. Leave it blank if there was no ad cost; blank is treated as ₹0."/></div><p className="field-note">Enter platform commission as a percentage before GST. GST on commission is calculated separately using the rate above; do not include GST in the commission percentage.</p></div>
         <div className="panel form-panel"><div className="form-title"><div className="step-number">03</div><div><h3>Restaurant costs</h3><p>Costs paid by your restaurant for this order</p></div></div><div className="form-grid"><Field label="Restaurant-funded discount" value={form.restaurantDiscount} onChange={v=>update('restaurantDiscount',v)} hint="Enter only the discount funded by your restaurant. Do not include discounts paid by Swiggy or Zomato."/><Field label="Packaging cost" value={form.packaging} onChange={v=>update('packaging',v)} hint="Enter the cost of packaging materials used for this order, such as boxes, bags and containers."/><Field label="Ingredient cost" value={form.ingredients} onChange={v=>update('ingredients',v)} hint="Enter the total cost of ingredients actually used to prepare this order. Adjust for the quantities used."/><Field label="Other operating costs" value={form.otherCosts} onChange={v=>update('otherCosts',v)} hint="Add any other cost attributable to this order that is not already included, and avoid counting the same expense twice."/></div><p className="field-note">Only include costs paid by your restaurant. Do not double-count platform-funded discounts.</p></div><button className="primary-button calculate-button" disabled={busy} onClick={saveOrder}><Save size={17}/>{busy?'Saving…':editingId?'Update saved order':'Calculate & save order'}</button></div>
       <aside className="result-column"><div className="result-card"><div className="result-top"><div><span className="result-kicker">ESTIMATED ORDER PROFIT</span><span className="result-platform">{form.platform} order</span></div><div className="result-icon"><Wallet size={19}/></div></div><div className={`profit-number ${result.profit<0?'negative':''}`}>{money(result.profit)}</div><div className="margin-row"><span>Profit margin</span><strong>{result.margin.toFixed(1)}%</strong></div><div className="margin-track"><i style={{width:`${Math.max(0,Math.min(100,result.margin))}%`}}/></div><div className={`result-message ${result.profit<0?'warning':''}`}><span>{profitStatus(result.profit)==='Break-even'?'＝':result.profit<0?<ArrowDownRight size={17}/>:<ArrowUpRight size={17}/>}</span><span>{profitStatus(result.profit)==='Break-even'?'This order is at break-even.':result.profit<0?'This order is currently making a loss.':'This order is generating a positive profit.'}</span></div></div><div className="panel breakdown-panel"><div className="panel-heading"><div><h3>Deduction breakdown</h3><p>Where your order value goes</p></div></div><div className="breakdown-list"><div className="breakdown-line"><span>Order value</span><strong>{money(form.orderValue)}</strong></div>{result.deductions.map(([name,amount])=><div className="breakdown-line deduction" key={name}><span><i/> {name}</span><strong>−{money(amount)}</strong></div>)}<div className="breakdown-line subtotal"><span>After platform & order deductions</span><strong>{money(Number(form.orderValue)-result.platformDeductions)}</strong></div><div className="breakdown-line deduction"><span><i/> Ingredient cost</span><strong>−{money(form.ingredients)}</strong></div><div className="breakdown-line deduction"><span><i/> Other operating costs</span><strong>−{money(form.otherCosts)}</strong></div></div><div className="final-line"><span>Estimated order profit</span><strong className={result.profit<0?'negative':''}>{money(result.profit)}</strong></div><div className="effective-rate"><span>Total costs as % of order value</span><strong>{Number(form.orderValue)>0?((Number(form.orderValue)-result.profit)/Number(form.orderValue)*100).toFixed(1):'0.0'}%</strong></div></div><div className="tip-card"><Sparkles size={17}/><div><strong>Quick insight</strong><p>{result.profit<0?'Review costs and discounts; this order is currently loss-making.':`Estimated profit is ${money(result.profit)} from an order value of ${money(form.orderValue)}.`}</p></div></div><p className="disclaimer">Estimated profit and margin are based only on the costs entered. Ingredient quantities and platform settlement treatment can vary by order; verify against settlement statements and accounting records.</p></aside></div><footer>MarginMate · Live order calculator <span>Changes are saved only when you select Calculate & save order.</span></footer></section>}
