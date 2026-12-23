@@ -35,9 +35,44 @@ const calc = f => {
 const profitStatus = value => { const p=roundMoney(value); return p>0?'Profit':p<0?'Loss':'Break-even' }
 const dateLabel = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '—'
 
+
 function Field({label,value,onChange,suffix='₹',hint,type='number'}) {
-  return <label className="field"><span className="field-label-row"><span>{label}</span>{hint&&<button className="field-info" type="button" title={hint} aria-label={`More information about ${label}`}><Info size={13}/></button>}</span><div className="input-wrap">{suffix==='₹'&&<b>₹</b>}<input type={type} min={type==='number'?'0':undefined} step="0.01" value={value} onChange={e=>onChange(type==='number'?Math.max(0,Number(e.target.value)):e.target.value)}/>{suffix!=='₹'&&<b className="suffix">{suffix}</b>}</div>{hint&&<small>{hint}</small>}</label>
+  return (
+    <label className="field">
+      <span className="field-label-row">
+        <span>{label}</span>
+        {hint && (
+          <button
+            className="field-info"
+            type="button"
+            title={hint}
+            aria-label={`More information about ${label}`}
+          >
+            <Info size={13}/>
+          </button>
+        )}
+      </span>
+
+      <div className="input-wrap">
+        {suffix === '₹' && <b>₹</b>}
+        <input
+          type={type === 'number' ? 'text' : type}
+          inputMode={type === 'number' ? 'decimal' : undefined}
+          value={value ?? ''}
+          onChange={e => onChange(
+            type === 'number'
+              ? e.target.value.replace(/[^0-9.]/g, '')
+              : e.target.value
+          )}
+        />
+        {suffix !== '₹' && <b className="suffix">{suffix}</b>}
+      </div>
+
+      {hint && <small>{hint}</small>}
+    </label>
+  )
 }
+
 function Stat({title,value,icon:Icon,note}) { return <div className="stat-card"><div className="stat-top"><span>{title}</span><div className="stat-icon"><Icon size={18}/></div></div><strong className="stat-value">{value}</strong><div className="stat-change"><span>{note}</span></div></div> }
 function Platform({name}) { return <span className="platform-name"><i className={name==='Swiggy'?'swiggy-dot':'zomato-dot'}/>{name}</span> }
 
