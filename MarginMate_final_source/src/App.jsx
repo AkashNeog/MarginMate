@@ -1,4 +1,28 @@
-  if(!firebaseConfigured)return <SetupScreen/>
+import { useEffect, useMemo, useState, useId } from 'react'
+import {
+  Activity, ArrowDownRight, ArrowUpRight, Calculator, ChevronDown, CircleHelp,
+  LayoutDashboard, Menu, ReceiptText, Settings2, Sparkles, TrendingUp, Wallet,
+  X, LogOut, Plus, Search, Trash2, Save, Store, LockKeyhole, Mail, UserRound,
+  Utensils, RefreshCw, Info
+} from 'lucide-react'
+import {
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
+  onAuthStateChanged, sendPasswordResetEmail, updateProfile
+} from 'firebase/auth'
+import {
+  addDoc, collection, doc, getDoc, getDocs, onSnapshot, orderBy, query,
+  serverTimestamp, setDoc, deleteDoc
+} from 'firebase/firestore'
+import { auth, db, firebaseConfigured } from './firebase'
+
+const money = n => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:2 }).format(Number.isFinite(Number(n)) ? Number(n) : 0)
+const emptyForm = { platform:'Swiggy', orderId:'', orderDate:new Date().toISOString().slice(0,10), orderValue:500, restaurantDiscount:30, commissionRate:20, gstRate:18, paymentFee:10, adCost:8, packaging:20, ingredients:145, otherCosts:5 }
+const roundMoney = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100
+const calc = f => {
+  const orderValue = Number(f.orderValue||0)
+  const commission = roundMoney(orderValue * Number(f.commissionRate||0) / 100)
+  const gst = roundMoney(commission * Number(f.gstRate||0) / 100)
+    if(!firebaseConfigured)return <SetupScreen/>
   if(user===undefined)return <div className="loading-screen"><div className="brand-mark"><Activity/></div><p>Loading MarginMate…</p></div>
   if(!user)return <AuthScreen/>
   if(restaurant===null)return <Onboarding user={user} onComplete={setRestaurant}/>
